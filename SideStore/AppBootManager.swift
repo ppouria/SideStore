@@ -9,6 +9,7 @@
 import Foundation
 import UIKit
 import Minimuxer
+import SideSign
 
 public final class AppBootManager {
     public static let shared = AppBootManager()
@@ -104,10 +105,24 @@ public final class AppBootManager {
         }
     }
     
+    /// One-shot, needs proper testing: drops the auth overrides older builds saved (client info, user agent,
+    /// Xcode version, SideSign headers) and the adi.pb made under them, so the defaults Apple accepts since
+    /// Nov 2026 apply and the next sign-in provisions a fresh anisette identity for them.
+    private nonisolated func migrateAuthIdentityIfNeeded() {
+        let flag = "authIdentityMigration.2026-12"
+        guard !UserDefaults.standard.bool(forKey: flag) else { return }
+        AnisetteConfigManager.shared.resetToDefaults()
+        SideSignConfigManager.shared.resetToDefaults()
+        AnisetteConfigManager.shared.anisetteAdiBlob = nil
+        UserDefaults.standard.set(true, forKey: flag)
+        debugLog("[AppBootManager] auth identity overrides reset to defaults")
+    }
+
     public nonisolated func performBootSequence() async {
         debugLog("[AppBootManager] performBootSequence() entered")
         defer { debugLog("[AppBootManager] performBootSequence() exited") }
-        
+        migrateAuthIdentityIfNeeded()
+
         async let jitCheck: Void = {
             debugLog("[AppBootManager] performBootSequence(): JIT check starting")
             defer { debugLog("[AppBootManager] performBootSequence(): JIT check completed") }
