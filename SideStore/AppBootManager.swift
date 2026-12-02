@@ -109,6 +109,13 @@ public final class AppBootManager {
     /// Xcode version, SideSign headers) and the adi.pb made under them, so the defaults Apple accepts since
     /// Nov 2026 apply and the next sign-in provisions a fresh anisette identity for them.
     private nonisolated func migrateAuthIdentityIfNeeded() {
+        // The developer services user agent default changed after the first build: clear a saved SideSign config again.
+        let devServicesFlag = "authIdentityMigration.2026-12.devservices"
+        if !UserDefaults.standard.bool(forKey: devServicesFlag) {
+            SideSignConfigManager.shared.resetToDefaults()
+            UserDefaults.standard.set(true, forKey: devServicesFlag)
+        }
+
         let flag = "authIdentityMigration.2026-12"
         guard !UserDefaults.standard.bool(forKey: flag) else { return }
         AnisetteConfigManager.shared.resetToDefaults()
